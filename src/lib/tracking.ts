@@ -36,25 +36,22 @@ export function setConsent(v: Consent) {
   window.dispatchEvent(new Event(CONSENT_EVENT));
 }
 
-/** Meta's standard loader, run only once the visitor has said yes. */
+/**
+ * Meta's own base code, word for word (run only once the visitor has said yes).
+ * Using their exact snippet avoids any difference in how the queued
+ * init/PageView calls are handed to Meta's script.
+ */
 export function loadPixel() {
-  if (!PIXEL_ID || window.fbq) return;
-  const n = function (...args: unknown[]) {
-    if (n.callMethod) n.callMethod(...args);
-    else n.queue!.push(args);
-  } as NonNullable<Window["fbq"]>;
-  n.push = n;
-  n.loaded = true;
-  n.version = "2.0";
-  n.queue = [];
-  window.fbq = n;
-  window._fbq = n;
+  if (!PIXEL_ID || !/^\d+$/.test(PIXEL_ID) || window.fbq) return;
   const s = document.createElement("script");
-  s.async = true;
-  s.src = "https://connect.facebook.net/en_US/fbevents.js";
+  s.text =
+    "!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?" +
+    "n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;" +
+    "n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;" +
+    "t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}" +
+    "(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');" +
+    `fbq('init','${PIXEL_ID}');fbq('track','PageView');`;
   document.head.appendChild(s);
-  window.fbq("init", PIXEL_ID);
-  window.fbq("track", "PageView");
 }
 
 /** Send an event, if the pixel is on (consent given). Otherwise does nothing. */
